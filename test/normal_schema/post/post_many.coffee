@@ -1,4 +1,3 @@
-fibrous = require 'fibrous'
 mongoose = require 'mongoose'
 expect = require('chai').expect
 {suite, given} = require '../../support/helpers'
@@ -18,15 +17,15 @@ suite 'POST many', ({withModel, withServer}) ->
       app.post '/res', @resource.post(), @resource.send
       app
 
-    beforeEach fibrous ->
-      @response = @request.sync.post "/res",
+    beforeEach ->
+      @response = await @request.post "/res",
         json: [
           { name: 'apples' }
           { name: 'pears' }
           { name: 'oranges' }
         ]
 
-    it 'returns the saved resources', fibrous ->
+    it 'returns the saved resources', ->
       expect(@response.statusCode).to.equal 201
       expect(@response.body.length).to.equal 3
       savedNames = @response.body.map (m) -> m.name
@@ -37,8 +36,8 @@ suite 'POST many', ({withModel, withServer}) ->
       expect(@response.body[1]._id).to.be.ok
       expect(@response.body[2]._id).to.be.ok
 
-    it 'saves the models to the DB', fibrous ->
-      modelsFound = @model.sync.find()
+    it 'saves the models to the DB', ->
+      modelsFound = await @model.find()
       expect(modelsFound.length).to.equal 3
       savedNames = modelsFound.map (m) -> m.name
       expect(savedNames).to.contain 'apples'
@@ -57,9 +56,9 @@ suite 'POST many', ({withModel, withServer}) ->
       app.post '/res', @resource.post(), @resource.send
       app
 
-    beforeEach fibrous ->
-      [0..10].forEach => @model.sync.create name: 'bam'
-      @response = @request.sync.post "/res", json: []
+    beforeEach ->
+      await @model.create({name: 'bam'}) for [0..10]
+      @response = await @request.post "/res", json: []
 
     it '200s with an empty array', ->
       expect(@response.statusCode).to.equal 200

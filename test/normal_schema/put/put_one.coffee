@@ -1,4 +1,3 @@
-fibrous = require 'fibrous'
 mongoose = require 'mongoose'
 expect = require('chai').expect
 mongoose = require 'mongoose'
@@ -20,19 +19,19 @@ suite 'PUT one', ({withModel, withServer}) ->
       app.put '/res/:_id', @resource.put('_id'), @resource.send
       app
 
-    beforeEach fibrous ->
-      model = @model.sync.create name: 'orange'
+    beforeEach ->
+      model = await @model.create name: 'orange'
       model.name = 'apple'
-      @response = @request.sync.put "/res/#{model._id}",
+      @response = await @request.put "/res/#{model._id}",
         json: {name: 'apple'}
 
-    it 'returns the saved resources', fibrous ->
+    it 'returns the saved resources', ->
       expect(@response.statusCode).to.equal 200
       expect(@response.body.name).to.equal 'apple'
       expect(@response.body._id).to.be.ok
 
-    it 'saves the updated model to the DB', fibrous ->
-      modelsFound = @model.sync.find()
+    it 'saves the updated model to the DB', ->
+      modelsFound = await @model.find()
       expect(modelsFound.length).to.equal 1
       expect(modelsFound[0].name).to.equal 'apple'
 
@@ -48,16 +47,16 @@ suite 'PUT one', ({withModel, withServer}) ->
       app.put '/res/:_id', @resource.put('_id'), @resource.send
       app
 
-    it 'updates the falsy value', fibrous ->
-      model = @model.sync.create { active: true }
+    it 'updates the falsy value', ->
+      model = await @model.create { active: true }
       model.active = false
 
-      response = @request.sync.put "/res/#{model._id}", json: {active: false}
+      response = await @request.put "/res/#{model._id}", json: {active: false}
       expect(response.statusCode).to.equal 200
       expect(response.body.active).to.equal false
       expect(response.body._id).to.be.ok
 
-      modelsFound = @model.sync.find()
+      modelsFound = await @model.find()
       expect(modelsFound.length).to.equal 1
       expect(modelsFound[0].active).to.equal false
 
@@ -75,18 +74,18 @@ suite 'PUT one', ({withModel, withServer}) ->
       app.put '/res/:key', @resource.put('key'), @resource.send
       app
 
-    it 'updates the resource', fibrous ->
-      model = @model.sync.create { key: '123', name: 'apple' }
+    it 'updates the resource', ->
+      model = await @model.create { key: '123', name: 'apple' }
       model.name = 'orange'
 
-      response = @request.sync.put "/res/#{model.key}", json: model
+      response = await @request.put "/res/#{model.key}", json: model
       expect(response.statusCode).to.equal 200
       expect(response.body.name).to.equal 'orange'
 
-      modelsFound = @model.sync.find()
+      modelsFound = await @model.find()
       expect(modelsFound.length).to.equal 1
       expect(modelsFound[0].name).to.equal 'orange'
-      @model.sync.remove()
+      await @model.deleteMany()
 
   given 'putting to uncreated resource (upserting)', ->
     withModel (mongoose) ->
@@ -100,15 +99,15 @@ suite 'PUT one', ({withModel, withServer}) ->
       app.put '/res/:_id', @resource.put('_id'), @resource.send
       app
 
-    it 'upserts the resource', fibrous ->
+    it 'upserts the resource', ->
       newId = new mongoose.Types.ObjectId()
-      response = @request.sync.put "/res/#{newId}", json: {name: 'apple'}
+      response = await @request.put "/res/#{newId}", json: {name: 'apple'}
 
       expect(response.statusCode).to.equal 200
       expect(response.body.name).to.equal 'apple'
       expect(response.body._id).to.equal newId.toString()
 
-      modelsFound = @model.sync.find()
+      modelsFound = await @model.find()
       expect(modelsFound.length).to.equal 1
       expect(modelsFound[0].name).to.equal 'apple'
 
@@ -129,15 +128,15 @@ suite 'PUT one', ({withModel, withServer}) ->
       app.put '/res/:_id', @resource.put('_id'), @resource.send
       app
 
-    it 'applies the setter', fibrous ->
-      model = @model.sync.create name: 'Apple'
-      response = @request.sync.put "/res/#{model._id}", json: model
+    it 'applies the setter', ->
+      model = await @model.create name: 'Apple'
+      response = await @request.put "/res/#{model._id}", json: model
 
       expect(response.statusCode).to.equal 200
       expect(response.body.name).to.equal 'apple'
       expect(response.body._id).to.be.ok
 
-      modelsFound = @model.sync.find()
+      modelsFound = await @model.find()
       expect(modelsFound.length).to.equal 1
       expect(modelsFound[0].name).to.equal 'apple'
 
@@ -164,12 +163,12 @@ suite 'PUT one', ({withModel, withServer}) ->
       app.put '/res/:_id', @resource.put('_id'), @resource.send
       app
 
-    it 'returns the optional field if it is included in the request body', fibrous ->
-      model = @model.sync.create
+    it 'returns the optional field if it is included in the request body', ->
+      model = await @model.create
         name: 'bob'
         age: 10
 
-      response = @request.sync.put "/res/#{model._id}",
+      response = await @request.put "/res/#{model._id}",
         json:
           name: 'joe'
           age: 10
@@ -180,12 +179,12 @@ suite 'PUT one', ({withModel, withServer}) ->
       expect(response.body.score).to.equal 95
       expect(response.body.age).to.equal 10
 
-    it 'does not return the optional field if it is not included in the request body', fibrous ->
-      model = @model.sync.create
+    it 'does not return the optional field if it is not included in the request body', ->
+      model = await @model.create
         name: 'bob'
         age: 10
 
-      response = @request.sync.put "/res/#{model._id}", json: {name: 'joe'}
+      response = await @request.put "/res/#{model._id}", json: {name: 'joe'}
       expect(response.statusCode).to.equal 200
       expect(response.body.name).to.equal 'joe'
       expect(response.body.score).to.be.undefined
@@ -200,9 +199,9 @@ suite 'PUT one', ({withModel, withServer}) ->
       @resource = new ResourceSchema @model, {'_id', 'name'}
       app.put '/bar/:_id', @resource.put('_id'), @resource.send
 
-    it 'uses the mongoose schema defaults', fibrous ->
+    it 'uses the mongoose schema defaults', ->
       _id = new mongoose.Types.ObjectId()
-      response = @request.sync.put "/bar/#{_id}",
+      response = await @request.put "/bar/#{_id}",
         json: {}
       expect(response.body).to.have.property '_id'
       expect(response.body).to.have.property 'name', 'foo'
@@ -222,12 +221,12 @@ suite 'PUT one', ({withModel, withServer}) ->
       @resource = new ResourceSchema @model, {'_id', 'name'}
       app.put '/fruit/:_id', @resource.put('_id'), @resource.send
 
-    beforeEach fibrous ->
-      @apple = @model.sync.create name: 'apple'
+    beforeEach ->
+      @apple = await @model.create name: 'apple'
       saveSpy.reset()
 
-    it 'calls the save hook', fibrous ->
-      @request.sync.put "/fruit/#{@apple._id}", json: {name: 'orange'}
+    it 'calls the save hook', ->
+      await @request.put "/fruit/#{@apple._id}", json: {name: 'orange'}
       expect(saveSpy.callCount).to.equal 1
 
   given 'schema with nested requires', ->
@@ -245,14 +244,14 @@ suite 'PUT one', ({withModel, withServer}) ->
       @resource = new ResourceSchema @model, {'_id', 'name', 'siblings'}
       app.put '/person/:_id', @resource.put('_id'), @resource.send
 
-    beforeEach fibrous ->
-      @michael = @model.sync.create name: 'Michael', siblings: [
+    beforeEach ->
+      @michael = await @model.create name: 'Michael', siblings: [
         {name: 'Matthew', age: 33},
         {name: 'Jon', age: 38}
       ]
 
-    it 'allows you to remove and update items in the array', fibrous ->
-      response = @request.sync.put "/person/#{@michael._id}", json: {siblings: [{name: 'Jon', age:39, _id: @michael.siblings[1]._id}]}
+    it 'allows you to remove and update items in the array', ->
+      response = await @request.put "/person/#{@michael._id}", json: {siblings: [{name: 'Jon', age:39, _id: @michael.siblings[1]._id}]}
       expect(response.statusCode).to.equal 200
 
   given 'mongoose model field with default is already set, and resource does not contain the field', ->
@@ -270,18 +269,18 @@ suite 'PUT one', ({withModel, withServer}) ->
       @resource = new ResourceSchema @model, {'_id', 'name'}
       app.put '/person/:_id', @resource.put('_id'), @resource.send
 
-    beforeEach fibrous ->
-      @michael = @model.sync.create name: 'Michael', siblings: [
+    beforeEach ->
+      @michael = await @model.create name: 'Michael', siblings: [
         {name: 'Matthew', age: 33},
         {name: 'Jon', age: 38}
       ]
 
-    it 'does not overwrite the model value with the default value', fibrous ->
-      response = @request.sync.put "/person/#{@michael._id}",
+    it 'does not overwrite the model value with the default value', ->
+      response = await @request.put "/person/#{@michael._id}",
         json:
           name: 'Max'
       expect(response.statusCode).to.equal 200
-      model = @model.sync.findById @michael._id
+      model = await @model.findById @michael._id
       # the array still has both items (it was not overwritten with an empty array)
       expect(model.siblings).to.have.length 2
 

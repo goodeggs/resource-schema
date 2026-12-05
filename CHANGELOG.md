@@ -1,3 +1,11 @@
+# 3.0.0
+
+## Breaking Changes
+- Requires mongoose 5.2 or newer. Works with mongoose 5 through 8: model calls use promises instead of callbacks, `countDocuments` instead of `count` and `findOneAndDelete` instead of `findOneAndRemove`.
+
+## Bugfixes
+- Query params for ObjectId fields are converted again on mongoose versions that report the path instance as `ObjectId` rather than `ObjectID`.
+
 # 1.2.0
 
 ## Bugfixes

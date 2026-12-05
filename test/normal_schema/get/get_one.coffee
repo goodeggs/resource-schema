@@ -1,5 +1,4 @@
 {suite, given} = require '../../support/helpers'
-fibrous = require 'fibrous'
 mongoose = require 'mongoose'
 expect = require('chai').expect
 sinon = require 'sinon'
@@ -19,32 +18,32 @@ suite 'GET one', ({withModel, withServer}) ->
         app.get '/res/:_id', @resource.get('_id'), @resource.send
         app
 
-      it 'returns the object if found', fibrous ->
-        model = @model.sync.create name: 'test'
-        response = @request.sync.get "/res/#{model._id}"
+      it 'returns the object if found', ->
+        model = await @model.create name: 'test'
+        response = await @request.get "/res/#{model._id}"
         expect(response.statusCode).to.equal 200
         expect(response.body.name).to.equal 'test'
 
-      it 'returns 404 if object not found', fibrous ->
+      it 'returns 404 if object not found', ->
         id = new mongoose.Types.ObjectId()
-        response = @request.sync.get "/res/#{id}"
+        response = await @request.get "/res/#{id}"
         expect(response.statusCode).to.equal 404
         expect(response.body).to.deep.equal
           statusCode: 404
           error: 'Not Found'
           message: "No resources found with _id of #{id}"
 
-      it 'returns 400 if objectId not valid', fibrous ->
-        response = @request.sync.get "/res/badId"
+      it 'returns 400 if objectId not valid', ->
+        response = await @request.get "/res/badId"
         expect(response.statusCode).to.equal 400
         expect(response.body).to.deep.equal
           statusCode: 400
           error: 'Bad Request'
           message: "'badId' is an invalid ObjectId for field '_id'"
 
-      it 'returns 500 if there are issues querying the database', fibrous ->
+      it 'returns 500 if there are issues querying the database', ->
         sinon.stub(@model, 'findOne').throws()
-        response = @request.sync.get "/res/#{mongoose.Types.ObjectId()}"
+        response = await @request.get "/res/#{new mongoose.Types.ObjectId()}"
         @model.findOne.restore()
         expect(response.statusCode).to.equal 500
 
@@ -61,11 +60,11 @@ suite 'GET one', ({withModel, withServer}) ->
         app.get '/res/:uniqueKey', @resource.get('uniqueKey'), @resource.send
         app
 
-      it 'returns the object if found', fibrous ->
-        model = @model.sync.create
+      it 'returns the object if found', ->
+        model = await @model.create
           'name': 'Hello World'
           'properties.uniqueKey': 'foobar'
-        response = @request.sync.get "/res/foobar"
+        response = await @request.get "/res/foobar"
         expect(response.statusCode).to.equal 200
         expect(response.body).to.deep.equal
           name: 'Hello World'
@@ -88,9 +87,9 @@ suite 'GET one', ({withModel, withServer}) ->
         app.get '/res/:_id', @resource.get('_id'), @resource.send
         app
 
-      it 'returns the dynamic get value', fibrous ->
-        model = @model.sync.create name: 'test'
-        response = @request.sync.get "/res/#{model._id}"
+      it 'returns the dynamic get value', ->
+        model = await @model.create name: 'test'
+        response = await @request.get "/res/#{model._id}"
         expect(response.statusCode).to.equal 200
         expect(response.body.extra).to.equal 'Hello there test!'
 
@@ -111,9 +110,9 @@ suite 'GET one', ({withModel, withServer}) ->
         app.get '/res/:_id', @resource.get('_id'), @resource.send
         app
 
-      it 'selects given resource field', fibrous ->
-        model = @model.sync.create { name: 'test', active: true }
-        response = @request.sync.get "/res/#{model._id}?$select=name"
+      it 'selects given resource field', ->
+        model = await @model.create { name: 'test', active: true }
+        response = await @request.get "/res/#{model._id}?$select=name"
         expect(response.statusCode).to.equal 200
         expect(response.body).to.deep.equal name: 'test'
         expect(response.body.product).to.be.undefined
@@ -133,9 +132,9 @@ suite 'GET one', ({withModel, withServer}) ->
         app.get '/res/:_id', @resource.get('_id'), @resource.send
         app
 
-      it 'selects from the available resource fields', fibrous ->
-        model = @model.sync.create { product: { name: 'test', price: 2.99 } }
-        response = @request.sync.get "/res/#{model._id}?$select=product.price"
+      it 'selects from the available resource fields', ->
+        model = await @model.create { product: { name: 'test', price: 2.99 } }
+        response = await @request.get "/res/#{model._id}?$select=product.price"
         expect(response.statusCode).to.equal 200
         expect(response.body).to.deep.equal {product: {price: 2.99}}
 
@@ -155,9 +154,9 @@ suite 'GET one', ({withModel, withServer}) ->
         app.get '/res/:_id', @resource.get('_id'), @resource.send
         app
 
-      it 'selects from the available resource fields', fibrous ->
-        model = @model.sync.create { product: { name: 'apple', price: 2.99, unit: 'bag'} }
-        response = @request.sync.get "/res/#{model._id}?$select=product.price&$select=product.name"
+      it 'selects from the available resource fields', ->
+        model = await @model.create { product: { name: 'apple', price: 2.99, unit: 'bag'} }
+        response = await @request.get "/res/#{model._id}?$select=product.price&$select=product.name"
         expect(response.statusCode).to.equal 200
         expect(response.body).to.deep.equal {product: {price: 2.99, name: 'apple'}}
 
@@ -176,9 +175,9 @@ suite 'GET one', ({withModel, withServer}) ->
         app.get '/res/:_id', @resource.get('_id'), @resource.send
         app
 
-      it 'selects from the available resource fields', fibrous ->
-        model = @model.sync.create { name: 'apple', price: 2.99, unit: 'bag'}
-        response = @request.sync.get "/res/#{model._id}?$select=price%20name"
+      it 'selects from the available resource fields', ->
+        model = await @model.create { name: 'apple', price: 2.99, unit: 'bag'}
+        response = await @request.get "/res/#{model._id}?$select=price%20name"
         expect(response.statusCode).to.equal 200
         expect(response.body).to.deep.equal {price: 2.99, name: 'apple'}
 
@@ -192,9 +191,9 @@ suite 'GET one', ({withModel, withServer}) ->
         @resource = new ResourceSchema @model, {'_id', 'name'}, {fat: true}
         app.get '/bar/:_id', @resource.get('_id'), @resource.send
 
-      it 'uses the mongoose schema defaults with the fat model option', fibrous ->
+      it 'uses the mongoose schema defaults with the fat model option', ->
         _id = new mongoose.Types.ObjectId()
-        @model.collection.sync.insert {_id}
-        response = @request.sync.get "/bar/#{_id}"
+        await @model.collection.insertOne {_id}
+        response = await @request.get "/bar/#{_id}"
         expect(response.body).to.have.property '_id'
         expect(response.body).to.have.property 'name', 'foo'

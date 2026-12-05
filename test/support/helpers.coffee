@@ -4,6 +4,7 @@ url = require 'url'
 namespacedRequest = require 'namespaced-request'
 Boom = require 'boom'
 bodyParser = require 'body-parser'
+{promisify} = require 'util'
 cookieParser = require 'cookie-parser'
 
 port = process.env.PORT || 65535
@@ -17,25 +18,24 @@ suiteHelpers =
       name = 'Model'
       schemaFn = args[0]
 
-    beforeEach (done) ->
-      @mongooseConnection ?= mongoose.createConnection 'mongodb://localhost/test'
+    beforeEach ->
+      @mongooseConnection ?= mongoose.createConnection 'mongodb://127.0.0.1/test'
       schema = schemaFn.call @, mongoose
       model = @mongooseConnection.model name, schema
       @models ?= {}
       @models[name] = model
       @model ?= model
-      model.remove done # kill all lingering instances of model
+      model.deleteMany() # kill all lingering instances of model
 
     afterEach ->
       return unless @mongooseConnection
-      @mongooseConnection.models = {}
-      @mongooseConnection.modelSchemas = {}
+      @mongooseConnection.deleteModel /.+/
 
   withServer: (appFn) ->
     beforeEach (done) ->
       app = express()
       app.use bodyParser.json()
-      app.use bodyParser.urlencoded()
+      app.use bodyParser.urlencoded(extended: true)
       app.use cookieParser()
       appFn.call @, app
       app.use (err, req, res, next) -> # add standard error-catching middleware
@@ -44,17 +44,18 @@ suiteHelpers =
         res.status err.output.statusCode
         res.send err.output.payload
       @server = app.listen port, done
-      @request = namespacedRequest "http://127.0.0.1:#{port}"
+      request = namespacedRequest "http://127.0.0.1:#{port}"
+      @request = {}
+      for method in ['get', 'post', 'put', 'del']
+        @request[method] = promisify request[method].bind(request)
 
     afterEach (done) ->
       return process.nextTick done unless @server
       @server.close done
 
-class module.exports.suite extends GLOBAL.describe
-  constructor: (name, callback) ->
-    super name, ->
-      callback suiteHelpers
+module.exports.suite = (name, callback) ->
+  describe name, ->
+    callback suiteHelpers
 
-class module.exports.given extends GLOBAL.describe
-  constructor: (name, callback) ->
-    super "given #{name}", callback
+module.exports.given = (name, callback) ->
+  describe "given #{name}", callback

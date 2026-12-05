@@ -181,13 +181,7 @@ module.exports = class ResourceSchema
     @_extendQueryWithImplicitOptionalFields([resource], requestContext)
 
     @createModelFromResource(resource, requestContext).then (model) ->
-      deferred = q.defer()
-      model.save (err, modelSaved) ->
-        if err?
-          deferred.reject(boom.boomify err)
-        else
-          deferred.resolve(modelSaved)
-      deferred.promise
+      model.save()
     .then (modelSaved) =>
       res.status(201)
       @_sendResource(modelSaved, requestContext)
@@ -208,17 +202,7 @@ module.exports = class ResourceSchema
     @_extendQueryWithImplicitOptionalFields(resources, requestContext)
 
     @createModelsFromResources(resources, requestContext).then (models) =>
-      # must create custom promise here b/c $q does not pass splat arguments
-      d = q.defer()
-      @Model.create models, (err, modelsSaved...) =>
-        # so that we are compatible with api of both mongoose 3.8.x and 4.0.x...
-        modelsSaved = if Array.isArray(modelsSaved[0]) then modelsSaved[0] else modelsSaved
-
-        if err?
-          d.reject(boom.boomify err)
-        else
-          d.resolve(modelsSaved)
-      d.promise
+      @Model.create models
     .then (modelsSaved) =>
       res.status(201)
       @_sendResources(modelsSaved, requestContext)
@@ -241,12 +225,7 @@ module.exports = class ResourceSchema
       populate empty arrays/objects. This would overwrite existing existing properties.
   ###
   _upsertOne: (query, rawUpdatedModel) ->
-    deferred = q.defer()
-
-    @Model.findOne query, (err, modelFound) =>
-      if err?
-        deferred.reject(boom.boomify err)
-
+    q(@Model.findOne(query).exec()).then (modelFound) =>
       model = if modelFound
         delete rawUpdatedModel._id
 
@@ -259,13 +238,7 @@ module.exports = class ResourceSchema
       else
         new @Model(rawUpdatedModel)
 
-      model.save (err, modelSaved) ->
-        if err?
-          deferred.reject(boom.boomify err)
-        else
-          deferred.resolve(modelSaved)
-
-    deferred.promise
+      model.save()
 
   _putOne: (paramId) ->
     (req, res, next) =>
@@ -331,12 +304,13 @@ module.exports = class ResourceSchema
       query = {}
       query[paramId] = idValue
 
-      @Model.findOneAndRemove(query).exec (err, removedInstance) =>
-        return next boom.boomify(err) if err
+      onRemoved = (removedInstance) =>
         return next boom.notFound("Resource with id #{idValue} not found from #{@Model.modelName} collection") if not removedInstance?
         res.status(204)
         res.body = "Resource with id #{idValue} successfully deleted from #{@Model.modelName} collection"
         next()
+
+      @Model.findOneAndDelete(query).exec().then onRemoved, (err) -> next boom.boomify(err)
 
   ###
   Convenience middleware for sending the resource to the client after it has been saved to res.body
@@ -623,7 +597,7 @@ module.exports = class ResourceSchema
         when 'Boolean' then Boolean
         when 'Date' then Date
         when 'Number' then Number
-        when 'ObjectID' then ObjectId
+        when 'ObjectID', 'ObjectId' then ObjectId
         when 'String' then String
       schema[schemaKey] =
         field: schemaKey
@@ -849,7 +823,7 @@ module.exports = class ResourceSchema
   _getResourceCount: (mongoQuery, requestContext) ->
     {req, res, next} = requestContext
     if req.query.$addResourceCount
-      return @Model.count(mongoQuery)
+      return @Model.countDocuments(mongoQuery)
     else
       d = q.defer()
       d.resolve(undefined)
