@@ -1,5 +1,4 @@
 {suite, given} = require '../support/helpers'
-fibrous = require 'fibrous'
 mongoose = require 'mongoose'
 expect = require('chai').expect
 
@@ -17,10 +16,10 @@ suite 'no schema - GET one', ({withModel, withServer}) ->
       app.get '/superheroes', @resource.get(), @resource.send
       app
 
-    it 'returns entire collection', fibrous ->
-      @model.sync.create name: 'batman'
-      @model.sync.create name: 'chuck norris'
-      response = @request.sync.get
+    it 'returns entire collection', ->
+      await @model.create name: 'batman'
+      await @model.create name: 'chuck norris'
+      response = await @request.get
         url: '/superheroes',
         json: true
       expect(response.body.length).to.equal 2
@@ -38,10 +37,10 @@ suite 'no schema - GET one', ({withModel, withServer}) ->
       app.get '/superheroes', @resource.get(), @resource.send
       app
 
-    it "filters by query params", fibrous ->
-      @model.sync.create name: 'batman'
-      @model.sync.create name: 'chuck norris'
-      response = @request.sync.get
+    it "filters by query params", ->
+      await @model.create name: 'batman'
+      await @model.create name: 'chuck norris'
+      response = await @request.get
         url: '/superheroes?name=batman',
         json: true
       expect(response.body).to.have.length 1
@@ -58,9 +57,9 @@ suite 'no schema - GET one', ({withModel, withServer}) ->
       app.get '/fruits/:name', @resource.get('name'), @resource.send
       app
 
-    it 'returns the requested object', fibrous ->
-      model = @model.sync.create name: 'apple'
-      model = @model.sync.create name: 'banana'
-      response = @request.sync.get "/fruits/banana"
+    it 'returns the requested object', ->
+      model = await @model.create name: 'apple'
+      model = await @model.create name: 'banana'
+      response = await @request.get "/fruits/banana"
       expect(response.statusCode).to.equal 200
       expect(response.body.name).to.equal 'banana'

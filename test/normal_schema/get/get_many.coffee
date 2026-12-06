@@ -1,5 +1,4 @@
 _ = require 'underscore'
-fibrous = require 'fibrous'
 mongoose = require 'mongoose'
 expect = require('chai').expect
 {suite, given} = require '../../support/helpers'
@@ -17,21 +16,21 @@ suite 'GET many', ({withModel, withServer}) ->
       app.get '/res/', @resource.get(), @resource.send
       app
 
-    it 'returns all of the objects', fibrous ->
-      [0...10].forEach (i) => @model.sync.create name: "model_#{i}"
-      response = @request.sync.get '/res/'
+    it 'returns all of the objects', ->
+      await @model.create name: "model_#{i}" for i in [0...10]
+      response = await @request.get '/res/'
       expect(response.body.length).to.equal 10
       expect(response.body[0].name).to.equal 'model_0'
 
-    it 'filters by a param', fibrous ->
-      [0...10].forEach => @model.sync.create name: 'one'
-      [0...10].forEach => @model.sync.create name: 'two'
-      response = @request.sync.get '/res?name=one'
+    it 'filters by a param', ->
+      await @model.create name: 'one' for [0...10]
+      await @model.create name: 'two' for [0...10]
+      response = await @request.get '/res?name=one'
       expect(response.body.length).to.equal 10
       expect(response.body[0].name).to.equal 'one'
 
-    it 'returns 400 if the supplied param is invalid', fibrous ->
-      response = @request.sync.get '/res?_id=badId'
+    it 'returns 400 if the supplied param is invalid', ->
+      response = await @request.get '/res?_id=badId'
       expect(response.statusCode).to.equal 400
       expect(response.body).to.deep.equal
         statusCode: 400
@@ -45,12 +44,12 @@ suite 'GET many', ({withModel, withServer}) ->
           firstName: String
           lastName: String
 
-      beforeEach fibrous ->
-        @model.sync.create
+      beforeEach ->
+        await @model.create
           firstName: 'eric'
           lastName: 'cartman'
 
-        @model.sync.create
+        await @model.create
           firstName: 'kyle'
           lastName: 'broflovski'
 
@@ -66,8 +65,8 @@ suite 'GET many', ({withModel, withServer}) ->
       withServer (app) ->
         app.get '/employees', @resource.get(), @resource.send
 
-      it 'returns all fields in the model', fibrous ->
-        response = @request.sync.get
+      it 'returns all fields in the model', ->
+        response = await @request.get
           url: '/employees',
           json: true
 
@@ -81,10 +80,10 @@ suite 'GET many', ({withModel, withServer}) ->
         mongoose.Schema
           price: Number
 
-      beforeEach fibrous ->
-        @model.sync.create price: 10
-        @model.sync.create price: 20
-        @model.sync.create price: 27
+      beforeEach ->
+        await @model.create price: 10
+        await @model.create price: 20
+        await @model.create price: 27
         schema =
           'price': 'price'
           'minPrice':
@@ -96,8 +95,8 @@ suite 'GET many', ({withModel, withServer}) ->
       withServer (app) ->
         app.get '/products', @resource.get(), @resource.send
 
-      it 'queries with the finder', fibrous ->
-        response = @request.sync.get
+      it 'queries with the finder', ->
+        response = await @request.get
           url: '/products?minPrice=15',
           json: true
 
@@ -111,10 +110,10 @@ suite 'GET many', ({withModel, withServer}) ->
         mongoose.Schema
           price: Number
 
-      beforeEach fibrous ->
-        @model.sync.create price: 20
-        @model.sync.create price: 27
-        @model.sync.create price: 10
+      beforeEach ->
+        await @model.create price: 20
+        await @model.create price: 27
+        await @model.create price: 10
 
         schema =
           'price': 'price'
@@ -128,8 +127,8 @@ suite 'GET many', ({withModel, withServer}) ->
       withServer (app) ->
         app.get '/products', @resource.get(), @resource.send
 
-      it 'filters by the correct values', fibrous ->
-        response = @request.sync.get
+      it 'filters by the correct values', ->
+        response = await @request.get
           url: '/products?minPrice=12',
           json: true
 
@@ -159,17 +158,17 @@ suite 'GET many', ({withModel, withServer}) ->
         app.get '/foods', @resource.get(), @resource.send
         app
 
-      beforeEach fibrous ->
+      beforeEach ->
         targetId = new mongoose.Types.ObjectId()
-        @model.sync.create
+        await @model.create
           name: 'chocolate'
           calories: 5000
-        @model.sync.create
+        await @model.create
           name: 'truffle'
           calories: 3000
 
-      it 'excludes optional fields when no $add query parameter', fibrous ->
-        response = @request.sync.get
+      it 'excludes optional fields when no $add query parameter', ->
+        response = await @request.get
           url: '/foods',
           json: true
         expect(response.body.length).to.equal 2
@@ -178,16 +177,16 @@ suite 'GET many', ({withModel, withServer}) ->
         expect(response.body[1].calories).to.be.undefined
         expect(response.body[1].isDelicious).to.be.undefined
 
-      it 'adds optional field with add query parameter', fibrous ->
-        response = @request.sync.get
+      it 'adds optional field with add query parameter', ->
+        response = await @request.get
           url: '/foods?$add=calories',
           json: true
         expect(response.body.length).to.equal 2
         expect(response.body[0].calories).to.equal 5000
         expect(response.body[1].calories).to.equal 3000
 
-      it 'adds optional get: field with $add query parameter', fibrous ->
-        response = @request.sync.get
+      it 'adds optional get: field with $add query parameter', ->
+        response = await @request.get
           url: '/foods?$add=isDelicious',
           json: true
         expect(response.body.length).to.equal 2
@@ -212,8 +211,8 @@ suite 'GET many', ({withModel, withServer}) ->
           app.get '/res/', @resource.get(), @resource.send
           app
 
-        it 'returns a 400 if the query parameter is invalid', fibrous ->
-          response = @request.sync.get '/res/?after=20141006'
+        it 'returns a 400 if the query parameter is invalid', ->
+          response = await @request.get '/res/?after=20141006'
           expect(response.statusCode).to.equal 400
 
       describe 'invalid array query parameter', ->
@@ -240,8 +239,8 @@ suite 'GET many', ({withModel, withServer}) ->
           app.get '/res/', @resource.get(), @resource.send
           app
 
-        it 'returns a 400 if the query parameter is invalid', fibrous ->
-          response = @request.sync.get '/res/?weekdays=Mo&weekdays=Su'
+        it 'returns a 400 if the query parameter is invalid', ->
+          response = await @request.get '/res/?weekdays=Mo&weekdays=Su'
           expect(response.statusCode).to.equal 400
 
   describe 'query parameters', ->
@@ -249,11 +248,11 @@ suite 'GET many', ({withModel, withServer}) ->
       withModel (mongoose) ->
         mongoose.Schema { name: String }
 
-      beforeEach fibrous ->
-        @model.sync.create { name: 'Bilbo' }
-        @model.sync.create { name: 'Frodo' }
-        @model.sync.create { name: 'Mary' }
-        @model.sync.create { name: 'Pippin' }
+      beforeEach ->
+        await @model.create { name: 'Bilbo' }
+        await @model.create { name: 'Frodo' }
+        await @model.create { name: 'Mary' }
+        await @model.create { name: 'Pippin' }
 
         schema = { 'name' }
         @resource = new ResourceSchema @model, schema
@@ -261,8 +260,8 @@ suite 'GET many', ({withModel, withServer}) ->
       withServer (app) ->
         app.get '/characters', @resource.get(), @resource.send
 
-      it 'limits the returned results', fibrous ->
-        response = @request.sync.get
+      it 'limits the returned results', ->
+        response = await @request.get
           url: '/characters?$limit=2',
           json: true
 
@@ -273,12 +272,12 @@ suite 'GET many', ({withModel, withServer}) ->
       withModel (mongoose) ->
         mongoose.Schema { name: String, isHobbit: Boolean }
 
-      beforeEach fibrous ->
-        @model.sync.create { name: 'Bilbo', isHobbit: true }
-        @model.sync.create { name: 'Frodo', isHobbit: true  }
-        @model.sync.create { name: 'Mary', isHobbit: true  }
-        @model.sync.create { name: 'Pippin', isHobbit: true  }
-        @model.sync.create { name: 'Gandalf', isHobbit: false  }
+      beforeEach ->
+        await @model.create { name: 'Bilbo', isHobbit: true }
+        await @model.create { name: 'Frodo', isHobbit: true  }
+        await @model.create { name: 'Mary', isHobbit: true  }
+        await @model.create { name: 'Pippin', isHobbit: true  }
+        await @model.create { name: 'Gandalf', isHobbit: false  }
 
         schema = { 'name', 'isHobbit' }
         @resource = new ResourceSchema @model, schema
@@ -286,8 +285,8 @@ suite 'GET many', ({withModel, withServer}) ->
       withServer (app) ->
         app.get '/characters', @resource.get(), @resource.send
 
-      it 'calculates what the total resource count would be if the query were not limited', fibrous ->
-        response = @request.sync.get
+      it 'calculates what the total resource count would be if the query were not limited', ->
+        response = await @request.get
           url: '/characters?$limit=1&isHobbit=true&$addResourceCount=true',
           json: true
 
@@ -295,8 +294,8 @@ suite 'GET many', ({withModel, withServer}) ->
         expect(response.body.length).to.equal 1
         expect(response.headers['x-resource-count']).to.equal '4'
 
-      it 'doesnt add resource count if $addResourceCount not included', fibrous ->
-        response = @request.sync.get
+      it 'doesnt add resource count if $addResourceCount not included', ->
+        response = await @request.get
           url: '/characters?$limit=2',
           json: true
 
@@ -308,11 +307,11 @@ suite 'GET many', ({withModel, withServer}) ->
       withModel (mongoose) ->
         mongoose.Schema { name: String }
 
-      beforeEach fibrous ->
-        @model.sync.create { name: 'Bilbo' }
-        @model.sync.create { name: 'Frodo' }
-        @model.sync.create { name: 'Mary' }
-        @model.sync.create { name: 'Pippin' }
+      beforeEach ->
+        await @model.create { name: 'Bilbo' }
+        await @model.create { name: 'Frodo' }
+        await @model.create { name: 'Mary' }
+        await @model.create { name: 'Pippin' }
 
         schema = { 'name' }
         @resource = new ResourceSchema @model, schema
@@ -320,8 +319,8 @@ suite 'GET many', ({withModel, withServer}) ->
       withServer (app) ->
         app.get '/characters', @resource.get(), @resource.send
 
-      it 'skips results', fibrous ->
-        response = @request.sync.get
+      it 'skips results', ->
+        response = await @request.get
           url: '/characters?$skip=1',
           json: true
 
@@ -332,12 +331,12 @@ suite 'GET many', ({withModel, withServer}) ->
       withModel (mongoose) ->
         mongoose.Schema { name: String, age: Number }
 
-      beforeEach fibrous ->
-        @model.sync.create { name: 'Mary', age: 50 }
-        @model.sync.create { name: 'Mary', age: 100 }
-        @model.sync.create { name: 'Pippin', age: 50  }
-        @model.sync.create { name: 'Bilbo', age: 50 }
-        @model.sync.create { name: 'Frodo', age: 50 }
+      beforeEach ->
+        await @model.create { name: 'Mary', age: 50 }
+        await @model.create { name: 'Mary', age: 100 }
+        await @model.create { name: 'Pippin', age: 50  }
+        await @model.create { name: 'Bilbo', age: 50 }
+        await @model.create { name: 'Frodo', age: 50 }
 
         schema = { 'name', 'age' }
         @resource = new ResourceSchema @model, schema
@@ -345,8 +344,8 @@ suite 'GET many', ({withModel, withServer}) ->
       withServer (app) ->
         app.get '/characters', @resource.get(), @resource.send
 
-      it 'sorts results ascending', fibrous ->
-        response = @request.sync.get
+      it 'sorts results ascending', ->
+        response = await @request.get
           url: '/characters?$sort=name',
           json: true
 
@@ -358,8 +357,8 @@ suite 'GET many', ({withModel, withServer}) ->
         expect(response.body[3]).to.have.property 'name', 'Mary'
         expect(response.body[4]).to.have.property 'name', 'Pippin'
 
-      it 'sorts results descending', fibrous ->
-        response = @request.sync.get
+      it 'sorts results descending', ->
+        response = await @request.get
           url: '/characters?$sort=-name',
           json: true
 
@@ -371,8 +370,8 @@ suite 'GET many', ({withModel, withServer}) ->
         expect(response.body[1]).to.have.property 'name', 'Mary'
         expect(response.body[0]).to.have.property 'name', 'Pippin'
 
-      it 'sorts by multiple values', fibrous ->
-        response = @request.sync.get
+      it 'sorts by multiple values', ->
+        response = await @request.get
           url: '/characters?$sort=name&$sort=age',
           json: true
 
@@ -395,9 +394,9 @@ suite 'GET many', ({withModel, withServer}) ->
         withModel (mongoose) ->
           mongoose.Schema { name: String, weapon: String }
 
-        beforeEach fibrous ->
-          @model.sync.create { name: 'Frodo', weapon: 'dagger' }
-          @model.sync.create { name: 'Aaragorn', weapon: 'sword' }
+        beforeEach ->
+          await @model.create { name: 'Frodo', weapon: 'dagger' }
+          await @model.create { name: 'Aaragorn', weapon: 'sword' }
 
           schema = { 'name', 'weapon' }
           @resource = new ResourceSchema @model, schema
@@ -405,8 +404,8 @@ suite 'GET many', ({withModel, withServer}) ->
         withServer (app) ->
           app.get '/characters', @resource.get(), @resource.send
 
-        it 'selects from the available resource fields', fibrous ->
-          response = @request.sync.get
+        it 'selects from the available resource fields', ->
+          response = await @request.get
             url: '/characters?$select=name',
             json: true
           expect(response.body.length).to.equal 2
@@ -417,9 +416,9 @@ suite 'GET many', ({withModel, withServer}) ->
         withModel (mongoose) ->
           mongoose.Schema info: { name: String, weapon: String }
 
-        beforeEach fibrous ->
-          @model.sync.create info: { name: 'Frodo', weapon: 'dagger' }
-          @model.sync.create info: { name: 'Aaragorn', weapon: 'sword' }
+        beforeEach ->
+          await @model.create info: { name: 'Frodo', weapon: 'dagger' }
+          await @model.create info: { name: 'Aaragorn', weapon: 'sword' }
 
           schema = { 'info.name', 'info.weapon' }
           @resource = new ResourceSchema @model, schema
@@ -427,8 +426,8 @@ suite 'GET many', ({withModel, withServer}) ->
         withServer (app) ->
           app.get '/characters', @resource.get(), @resource.send
 
-        it 'selects from the available resource fields', fibrous ->
-          response = @request.sync.get
+        it 'selects from the available resource fields', ->
+          response = await @request.get
             url: '/characters?$select=info.name',
             json: true
           expect(response.body.length).to.equal 2
@@ -439,9 +438,9 @@ suite 'GET many', ({withModel, withServer}) ->
         withModel (mongoose) ->
           mongoose.Schema { name: String, weapon: String, age: Number }
 
-        beforeEach fibrous ->
-          @model.sync.create { name: 'Frodo', weapon: 'dagger', age: 50 }
-          @model.sync.create { name: 'Aaragorn', weapon: 'sword', age: 87 }
+        beforeEach ->
+          await @model.create { name: 'Frodo', weapon: 'dagger', age: 50 }
+          await @model.create { name: 'Aaragorn', weapon: 'sword', age: 87 }
 
           schema = { 'name', 'weapon', 'age' }
           @resource = new ResourceSchema @model, schema
@@ -449,8 +448,8 @@ suite 'GET many', ({withModel, withServer}) ->
         withServer (app) ->
           app.get '/characters', @resource.get(), @resource.send
 
-        it 'selects from the available resource fields', fibrous ->
-          response = @request.sync.get
+        it 'selects from the available resource fields', ->
+          response = await @request.get
             url: '/characters?$select=name&$select=age',
             json: true
           expect(response.body.length).to.equal 2
@@ -458,8 +457,8 @@ suite 'GET many', ({withModel, withServer}) ->
           expect(response.body[0].weapon).to.be.undefined
           expect(response.body[0].age).to.equal 50
 
-        it 'selects from the available resource fields (space syntax)', fibrous ->
-          response = @request.sync.get
+        it 'selects from the available resource fields (space syntax)', ->
+          response = await @request.get
             url: '/characters?$select=name age',
             json: true
           expect(response.body.length).to.equal 2
@@ -479,15 +478,15 @@ suite 'GET many', ({withModel, withServer}) ->
           app.get '/numbers', @resource.get(), @resource.send
           app
 
-        it 'filters by a param', fibrous ->
-          [0...10].forEach => @model.sync.create name: 'one'
-          [0...10].forEach => @model.sync.create name: 'two'
-          response = @request.sync.get '/numbers?name=one'
+        it 'filters by a param', ->
+          await @model.create name: 'one' for [0...10]
+          await @model.create name: 'two' for [0...10]
+          response = await @request.get '/numbers?name=one'
           expect(response.body.length).to.equal 10
           expect(response.body[0].name).to.equal 'one'
 
-        it 'returns 400 if the supplied param is invalid', fibrous ->
-          response = @request.sync.get '/numbers?_id=badId'
+        it 'returns 400 if the supplied param is invalid', ->
+          response = await @request.get '/numbers?_id=badId'
           expect(response.statusCode).to.equal 400
           expect(response.body).to.deep.equal
             statusCode: 400
@@ -500,17 +499,17 @@ suite 'GET many', ({withModel, withServer}) ->
             product:
               price: Number
 
-        beforeEach fibrous ->
-          @model.sync.create product: price: 20
-          @model.sync.create product: price: 27
+        beforeEach ->
+          await @model.create product: price: 20
+          await @model.create product: price: 27
           schema = {'product.price'}
           @resource = new ResourceSchema @model, schema
 
         withServer (app) ->
           app.get '/products', @resource.get(), @resource.send
 
-        beforeEach fibrous ->
-          @response = @request.sync.get
+        beforeEach ->
+          @response = await @request.get
             url: '/products?product[price]=27',
             json: true
 
@@ -526,14 +525,14 @@ suite 'GET many', ({withModel, withServer}) ->
           @resource = new ResourceSchema @model, {'price'}
           app.get '/products', @resource.get(), @resource.send
 
-        beforeEach fibrous ->
-          @model.sync.create price: 10
-          @model.sync.create price: 12
-          @model.sync.create price: 20
-          @model.sync.create price: 27
+        beforeEach ->
+          await @model.create price: 10
+          await @model.create price: 12
+          await @model.create price: 20
+          await @model.create price: 27
 
         it 'returns all documents the match the values in the array', ->
-          @response = @request.sync.get
+          @response = await @request.get
             url: '/products?price=12&price=27',
             json: true
 
@@ -543,7 +542,7 @@ suite 'GET many', ({withModel, withServer}) ->
           expect(@response.body[1]).to.have.property 'price', 27
 
         it 'transforms object array to the array', ->
-          @response = @request.sync.get
+          @response = await @request.get
             url: '/products?price[0]=12&price[1]=27&price[2]=10',
             json: true
 
@@ -558,17 +557,17 @@ suite 'GET many', ({withModel, withServer}) ->
             product:
               price: Number
 
-        beforeEach fibrous ->
-          @model.sync.create product: price: 20
-          @model.sync.create product: price: 27
+        beforeEach ->
+          await @model.create product: price: 20
+          await @model.create product: price: 27
           schema = {'productPrice': 'product.price'}
           @resource = new ResourceSchema @model, schema
 
         withServer (app) ->
           app.get '/products', @resource.get(), @resource.send
 
-        it 'filters by the field, and returns the resource with the renamed field', fibrous  ->
-          response = @request.sync.get
+        it 'filters by the field, and returns the resource with the renamed field', ->
+          response = await @request.get
             url: '/products?productPrice=27',
             json: true
           expect(response.body.length).to.equal 1
@@ -589,19 +588,19 @@ suite 'GET many', ({withModel, withServer}) ->
         @resource = new ResourceSchema @model, schema, options
         app.get '/products', @resource.get(), @resource.send
 
-      beforeEach fibrous ->
-        @model.sync.create
+      beforeEach ->
+        await @model.create
           price: 10
           active: true
-        @model.sync.create
+        await @model.create
           price: 20
           active: true
-        @model.sync.create
+        await @model.create
           price: 27
           active: false
 
-      it 'runs the finder for every request', fibrous ->
-        response = @request.sync.get
+      it 'runs the finder for every request', ->
+        response = await @request.get
           url: '/products',
           json: true
 
@@ -621,13 +620,13 @@ suite 'GET many', ({withModel, withServer}) ->
               name isnt 'bad'
         app.get '/res', @resource.get(), @resource.send
 
-      beforeEach fibrous ->
-        @model.sync.create name: 'hello'
-        @model.sync.create name: 'bad'
-        @model.sync.create name: 'goodbye'
+      beforeEach ->
+        await @model.create name: 'hello'
+        await @model.create name: 'bad'
+        await @model.create name: 'goodbye'
 
-      it 'applies the filter to every request', fibrous ->
-        response = @request.sync.get '/res'
+      it 'applies the filter to every request', ->
+        response = await @request.get '/res'
         expect(response.body).to.deep.equal [
           {name: 'hello'}
           {name: 'goodbye'}
@@ -637,9 +636,9 @@ suite 'GET many', ({withModel, withServer}) ->
       withModel (mongoose) ->
         mongoose.Schema { name: String }
 
-      beforeEach fibrous ->
-        user1 = @model.sync.create { name: 'Bilbo' }
-        user2 = @model.sync.create { name: 'Frodo' }
+      beforeEach ->
+        user1 = await @model.create { name: 'Bilbo' }
+        user2 = await @model.create { name: 'Frodo' }
 
         schema = {
           'name': 'name'
@@ -659,8 +658,8 @@ suite 'GET many', ({withModel, withServer}) ->
       withServer (app) ->
         app.get '/users', @resource.get(), @resource.send
 
-      it 'exposes the resolved variable to getters and setters', fibrous ->
-        response = @request.sync.get
+      it 'exposes the resolved variable to getters and setters', ->
+        response = await @request.get
           url: '/users',
           json: true
 
@@ -678,14 +677,14 @@ suite 'GET many', ({withModel, withServer}) ->
           @resource = new ResourceSchema @model, { 'name' }, { limit: 2 }
           app.get '/users', @resource.get(), @resource.send
 
-        beforeEach fibrous ->
-          @model.sync.create { name: 'Bilbo' }
-          @model.sync.create { name: 'Frodo' }
-          @model.sync.create { name: 'Mary' }
-          @model.sync.create { name: 'Pippin' }
+        beforeEach ->
+          await @model.create { name: 'Bilbo' }
+          await @model.create { name: 'Frodo' }
+          await @model.create { name: 'Mary' }
+          await @model.create { name: 'Pippin' }
 
-        it 'limits the returned documents', fibrous ->
-          response = @request.sync.get
+        it 'limits the returned documents', ->
+          response = await @request.get
             url: '/users',
             json: true
 
@@ -701,20 +700,20 @@ suite 'GET many', ({withModel, withServer}) ->
           @resource = new ResourceSchema @model, {'_id', 'name'}, {limit: 0}
           app.get '/res/', @resource.get(), @resource.send
 
-        it 'returns all results with limit 0', fibrous ->
-          [0...1050].forEach (i) => @model.sync.create name: "model_#{i}"
-          response = @request.sync.get '/res/'
+        it 'returns all results with limit 0', ->
+          await @model.create name: "model_#{i}" for i in [0...1050]
+          response = await @request.get '/res/'
           expect(response.body.length).to.equal 1050
 
     describe 'queryParams', ->
       withModel (mongoose) ->
         mongoose.Schema { name: String }
 
-      beforeEach fibrous ->
-        @model.sync.create { name: 'Aragorn' }
-        @model.sync.create { name: 'Bilbo' }
-        @model.sync.create { name: 'Gimli' }
-        @model.sync.create { name: 'Frodo' }
+      beforeEach ->
+        await @model.create { name: 'Aragorn' }
+        await @model.create { name: 'Bilbo' }
+        await @model.create { name: 'Gimli' }
+        await @model.create { name: 'Frodo' }
 
         schema = { 'name' }
 
@@ -728,8 +727,8 @@ suite 'GET many', ({withModel, withServer}) ->
       withServer (app) ->
         app.get '/characters', @resource.get(), @resource.send
 
-      it 'searches by the parameter', fibrous ->
-        response = @request.sync.get
+      it 'searches by the parameter', ->
+        response = await @request.get
           url: '/characters?isHobbit=true',
           json: true
 
@@ -749,10 +748,10 @@ suite 'GET many', ({withModel, withServer}) ->
         @resource = new ResourceSchema @model, {'_id', 'type'}
         app.get '/products', @resource.get(), @resource.send
 
-      it 'includes in schema if not a function', fibrous ->
+      it 'includes in schema if not a function', ->
         _id = new mongoose.Types.ObjectId()
-        @model.sync.create {type: 'fruit'}
-        response = @request.sync.get "/products"
+        await @model.create {type: 'fruit'}
+        response = await @request.get "/products"
         expect(response.body).to.have.length 1
         expect(response.body[0]).to.have.property '_id'
         expect(response.body[0]).to.have.property 'type', 'fruit'
@@ -766,10 +765,10 @@ suite 'GET many', ({withModel, withServer}) ->
         @resource = new ResourceSchema @model, {'_id', 'optional'}
         app.get '/products', @resource.get(), @resource.send
 
-      it 'includes in schema if not a boolean', fibrous ->
+      it 'includes in schema if not a boolean', ->
         _id = new mongoose.Types.ObjectId()
-        @model.sync.create {optional: true}
-        response = @request.sync.get "/products"
+        await @model.create {optional: true}
+        response = await @request.get "/products"
         expect(response.body).to.have.length 1
         expect(response.body[0]).to.have.property '_id'
         expect(response.body[0]).to.have.property 'optional', true
@@ -784,10 +783,10 @@ suite 'GET many', ({withModel, withServer}) ->
         @resource = new ResourceSchema @model, {'_id', 'name'}, {fat: true}
         app.get '/bar', @resource.get(), @resource.send
 
-      it 'uses the mongoose schema defaults with the fat model option', fibrous ->
+      it 'uses the mongoose schema defaults with the fat model option', ->
         _id = new mongoose.Types.ObjectId()
-        @model.collection.sync.insert {_id}
-        response = @request.sync.get "/bar"
+        await @model.collection.insertOne {_id}
+        response = await @request.get "/bar"
         expect(response.body).to.have.length 1
         expect(response.body[0]).to.have.property '_id'
         expect(response.body[0]).to.have.property 'name', 'foo'
@@ -801,9 +800,9 @@ suite 'GET many', ({withModel, withServer}) ->
         @resource = new ResourceSchema @model, {'_id', 'name'}
         app.get '/res/', @resource.get(), @resource.send
 
-      it 'sets a default limit of 1000', fibrous ->
-        [0...1050].forEach (i) => @model.sync.create name: "model_#{i}"
-        response = @request.sync.get '/res/'
+      it 'sets a default limit of 1000', ->
+        await @model.create name: "model_#{i}" for i in [0...1050]
+        response = await @request.get '/res/'
         expect(response.body.length).to.equal 1000
 
     describe 'document with nested field', ->
@@ -812,8 +811,8 @@ suite 'GET many', ({withModel, withServer}) ->
           firstName: String
           lastName: String
 
-      beforeEach fibrous ->
-        @model.sync.create
+      beforeEach ->
+        await @model.create
           firstName: 'eric'
           lastName: 'cartman'
 
@@ -830,8 +829,8 @@ suite 'GET many', ({withModel, withServer}) ->
       withServer (app) ->
         app.get '/employees', @resource.get(), @resource.send
 
-      it 'returns the nested field as a normal object (not a dot string)', fibrous ->
-        response = @request.sync.get
+      it 'returns the nested field as a normal object (not a dot string)', ->
+        response = await @request.get
           url: '/employees',
           json: true
 
@@ -844,16 +843,16 @@ suite 'GET many', ({withModel, withServer}) ->
         mongoose.Schema
           name: String
 
-      beforeEach fibrous ->
-        @model.sync.create name: ''
+      beforeEach ->
+        await @model.create name: ''
         schema = {'name'}
         @resource = new ResourceSchema @model, schema
 
       withServer (app) ->
         app.get '/fruits', @resource.get(), @resource.send
 
-      it 'filters by the param', fibrous ->
-        response = @request.sync.get
+      it 'filters by the param', ->
+        response = await @request.get
           url: '/fruits',
           json: true
 
@@ -866,10 +865,10 @@ suite 'GET many', ({withModel, withServer}) ->
           mongoose.Schema
             price: Number
 
-        beforeEach fibrous ->
-          @model.sync.create price: 10
-          @model.sync.create price: 20
-          @model.sync.create price: 27
+        beforeEach ->
+          await @model.create price: 10
+          await @model.create price: 20
+          await @model.create price: 27
           schema =
             price: 'price'
             minPrice:
@@ -884,8 +883,8 @@ suite 'GET many', ({withModel, withServer}) ->
         withServer (app) ->
           app.get '/products', @resource.get(), @resource.send
 
-        it 'merges queries logically', fibrous ->
-          response = @request.sync.get
+        it 'merges queries logically', ->
+          response = await @request.get
             url: '/products?minPrice=15&maxPrice=22',
             json: true
 
@@ -899,14 +898,14 @@ suite 'GET many', ({withModel, withServer}) ->
             costsMoney: Boolean
             price: Number
 
-        beforeEach fibrous ->
-          @model.sync.create costsMoney: false, price: 97
-          @model.sync.create costsMoney: true, price: 0
-          @model.sync.create costsMoney: true, price: 1
-          @model.sync.create costsMoney: true, price: 6
-          @model.sync.create costsMoney: true, price: 10
-          @model.sync.create costsMoney: true, price: 15
-          @model.sync.create costsMoney: false, price: 25
+        beforeEach ->
+          await @model.create costsMoney: false, price: 97
+          await @model.create costsMoney: true, price: 0
+          await @model.create costsMoney: true, price: 1
+          await @model.create costsMoney: true, price: 6
+          await @model.create costsMoney: true, price: 10
+          await @model.create costsMoney: true, price: 15
+          await @model.create costsMoney: false, price: 25
           schema =
             'price': 'price'
             'costsMoney': 'costsMoney'
@@ -928,8 +927,8 @@ suite 'GET many', ({withModel, withServer}) ->
         withServer (app) ->
           app.get '/products', @resource.get(), @resource.send
 
-        it 'merges queries logically', fibrous ->
-          response = @request.sync.get
+        it 'merges queries logically', ->
+          response = await @request.get
             url: '/products?isFree=true&isMultipleOfThreeOrFive=true',
             json: true
 
@@ -948,12 +947,12 @@ suite 'GET many', ({withModel, withServer}) ->
             fee: Number
             sweetDeal: Boolean
 
-        beforeEach fibrous ->
-          @model.sync.create price: 10, fee: 0, sweetDeal: false
-          @model.sync.create price: 10, fee: 2, sweetDeal: false
-          @model.sync.create price: 0, fee: 2, sweetDeal: true
-          @model.sync.create price: 0, fee: 0, sweetDeal: false
-          @model.sync.create price: 0, fee: 0, sweetDeal: true
+        beforeEach ->
+          await @model.create price: 10, fee: 0, sweetDeal: false
+          await @model.create price: 10, fee: 2, sweetDeal: false
+          await @model.create price: 0, fee: 2, sweetDeal: true
+          await @model.create price: 0, fee: 0, sweetDeal: false
+          await @model.create price: 0, fee: 0, sweetDeal: true
           schema =
             'price': 'price'
             'fee': 'fee'
@@ -977,8 +976,8 @@ suite 'GET many', ({withModel, withServer}) ->
         withServer (app) ->
           app.get '/products', @resource.get(), @resource.send
 
-        it 'merges queries logically', fibrous ->
-          response = @request.sync.get
+        it 'merges queries logically', ->
+          response = await @request.get
             url: '/products?isFree=true&isReasonablyPriced=true',
             json: true
 
@@ -995,10 +994,10 @@ suite 'GET many', ({withModel, withServer}) ->
           mongoose.Schema
             price: Number
 
-        beforeEach fibrous ->
-          @model.sync.create price: 0
-          @model.sync.create price: 1
-          @model.sync.create price: 15
+        beforeEach ->
+          await @model.create price: 0
+          await @model.create price: 1
+          await @model.create price: 15
           schema =
             price: 'price'
             isFree:
@@ -1013,8 +1012,8 @@ suite 'GET many', ({withModel, withServer}) ->
         withServer (app) ->
           app.get '/products', @resource.get(), @resource.send
 
-        it 'merges queries logically', fibrous ->
-          response = @request.sync.get
+        it 'merges queries logically', ->
+          response = await @request.get
             url: '/products?isFree=true&isEligibleForSaleAtDollarStores=true',
             json: true
 
@@ -1028,10 +1027,10 @@ suite 'GET many', ({withModel, withServer}) ->
             product:
               price: Number
 
-        beforeEach fibrous ->
-          @model.sync.create 'product.price': 0
-          @model.sync.create 'product.price': 1
-          @model.sync.create 'product.price': 15
+        beforeEach ->
+          await @model.create 'product.price': 0
+          await @model.create 'product.price': 1
+          await @model.create 'product.price': 15
           schema =
             'product.price': 'product.price'
             isFree:
@@ -1047,8 +1046,8 @@ suite 'GET many', ({withModel, withServer}) ->
         withServer (app) ->
           app.get '/products', @resource.get(), @resource.send
 
-        it 'merges queries logically', fibrous ->
-          response = @request.sync.get
+        it 'merges queries logically', ->
+          response = await @request.get
             url: '/products?isFree=true&isEligibleForSaleAtDollarStores=true',
             json: true
 

@@ -1,0 +1,4 @@
+require: coffeescript/register
+spec: test/**/*.coffee
+ignore: test/support/**
+reporter: spec

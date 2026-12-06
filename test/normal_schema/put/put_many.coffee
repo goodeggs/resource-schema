@@ -1,4 +1,3 @@
-fibrous = require 'fibrous'
 mongoose = require 'mongoose'
 expect = require('chai').expect
 sinon = require 'sinon'
@@ -19,12 +18,12 @@ suite 'PUT many', ({withModel, withServer}) ->
       app.put '/res', @resource.put(), @resource.send
       app
 
-    beforeEach fibrous ->
-      model1 = @model.sync.create name: 'Eric Cartman'
+    beforeEach ->
+      model1 = await @model.create name: 'Eric Cartman'
       model1.name = 'Stan Marsh'
-      model2 = @model.sync.create name: 'Kyle Broflovski'
+      model2 = await @model.create name: 'Kyle Broflovski'
       model2.name = 'Kenny McCormick'
-      @response = @request.sync.put "/res", json: [model1, model2]
+      @response = await @request.put "/res", json: [model1, model2]
 
     it '200s with the updated resource', ->
       expect(@response.statusCode).to.equal 200
@@ -33,8 +32,8 @@ suite 'PUT many', ({withModel, withServer}) ->
       expect(names).to.contain 'Stan Marsh'
       expect(names).to.contain 'Kenny McCormick'
 
-    it 'saves to the DB', fibrous ->
-      modelsFound = @model.sync.find()
+    it 'saves to the DB', ->
+      modelsFound = await @model.find()
       expect(modelsFound.length).to.equal 2
       names = modelsFound.map (model) -> model.name
       expect(names).to.contain 'Stan Marsh'
@@ -52,8 +51,8 @@ suite 'PUT many', ({withModel, withServer}) ->
       app.put '/res', @resource.put(), @resource.send
       app
 
-    beforeEach fibrous ->
-      @response = @request.sync.put "/res", json: []
+    beforeEach ->
+      @response = await @request.put "/res", json: []
 
     it '200s with an empty array', ->
       expect(@response.statusCode).to.equal 200
@@ -68,9 +67,9 @@ suite 'PUT many', ({withModel, withServer}) ->
       @resource = new ResourceSchema @model, {'_id', 'name'}
       app.put '/bar', @resource.put(), @resource.send
 
-    it 'uses the mongoose schema defaults', fibrous ->
+    it 'uses the mongoose schema defaults', ->
       _id = new mongoose.Types.ObjectId()
-      response = @request.sync.put "/bar",
+      response = await @request.put "/bar",
         json: [{_id}]
       expect(response.body[0]).to.have.property '_id'
       expect(response.body[0]).to.have.property 'name', 'foo'
@@ -90,11 +89,11 @@ suite 'PUT many', ({withModel, withServer}) ->
       @resource = new ResourceSchema @model, {'_id', 'name'}
       app.put '/fruit', @resource.put(), @resource.send
 
-    beforeEach fibrous ->
-      @apple = @model.sync.create name: 'apple'
-      @banana = @model.sync.create name: 'banana'
+    beforeEach ->
+      @apple = await @model.create name: 'apple'
+      @banana = await @model.create name: 'banana'
       saveSpy.reset()
 
-    it 'calls the save hook for each resource', fibrous ->
-      @request.sync.put "/fruit", json: [{_id: @apple._id}, {_id: @banana._id}]
+    it 'calls the save hook for each resource', ->
+      await @request.put "/fruit", json: [{_id: @apple._id}, {_id: @banana._id}]
       expect(saveSpy.callCount).to.equal 2
